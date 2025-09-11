@@ -1,0 +1,123 @@
+########################################
+# TOURIST REQUESTS
+########################################
+
+### 1️⃣ Tourist Registration
+POST http://localhost:5000/api/tourists/register
+Content-Type: application/json
+
+{
+  "username": "Kojja",
+  "password": "Karthik", 
+  "mobileNo": "8987898789",
+  "age": 21,
+  "gender": "Male",
+  "aadharNo": "4677478945778906"
+}
+
+### 2️⃣ Tourist Login (get JWT token here)
+POST http://localhost:5000/api/tourists/login
+Content-Type: application/json
+
+{
+  "username": "Kojja",
+  "password": "Karthik"
+}
+
+### 3️⃣ Get Own Profile (JWT protected)
+GET http://localhost:5000/api/tourists/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE4NjgsImV4cCI6MTc1ODIwNjY2OH0.mDmos9lQ8EXzxhnwa5Pu9bWvBa0EGzhQg-G97n39Ob4
+### 4️⃣ Tourist Logout (JWT protected)
+POST http://localhost:5000/api/tourists/logout
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE4NjgsImV4cCI6MTc1ODIwNjY2OH0.mDmos9lQ8EXzxhnwa5Pu9bWvBa0EGzhQg-G97n39Ob4
+
+### 5️⃣ Update Tourist Live Location (JWT protected)
+POST http://localhost:5000/api/tourists/update-location
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE4NjgsImV4cCI6MTc1ODIwNjY2OH0.mDmos9lQ8EXzxhnwa5Pu9bWvBa0EGzhQg-G97n39Ob4
+Content-Type: application/json
+
+{
+  "lat": 28.7041,
+  "lng": 77.1025
+}
+
+### 6️⃣ Add Itinerary Entry (JWT protected)
+POST http://localhost:5000/api/tourists/add-itinerary
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE4NjgsImV4cCI6MTc1ODIwNjY2OH0.mDmos9lQ8EXzxhnwa5Pu9bWvBa0EGzhQg-G97n39Ob4
+Content-Type: application/json
+
+{
+  "date": "2025-09-12",
+  "place": "India Gate, Delhi,yamuna river",
+  "notes": "Visiting in evening"
+}
+
+### 7️⃣ Add Emergency Contact (JWT protected)
+POST http://localhost:5000/api/tourists/add-emergency-contact
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE4NjgsImV4cCI6MTc1ODIwNjY2OH0.mDmos9lQ8EXzxhnwa5Pu9bWvBa0EGzhQg-G97n39Ob4
+Content-Type: application/json
+
+{
+  "name": "Rajesh Kumar",
+  "relation": "Brother",
+  "mobileNo": "9346397403"
+}
+
+########################################
+# POLICE REQUESTS
+########################################
+
+### 8️⃣ Police Registration
+POST http://localhost:5000/api/police/register
+Content-Type: application/json
+
+{
+  "policeId": "Singham234",
+  "password": "RolexBadkow@123",
+  "role": "constable",
+  "station": "Hyderabad Central"
+}
+
+### 9️⃣ Police Login (get JWT token here)
+POST http://localhost:5000/api/police/login
+Content-Type: application/json
+
+{
+  "policeId": "Singham234",
+  "password": "RolexBadkow@123"
+}
+
+### 🔟 Police Dashboard (JWT protected)
+GET http://localhost:5000/api/police/dashboard
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJiM2YyY2RjOTNjNWNkNTU0OGQ4MyIsInBvbGljZUlkIjoiU2luZ2hhbTIzNCIsInJvbGUiOiJjb25zdGFibGUiLCJpYXQiOjE3NTc1OTA1MjYsImV4cCI6MTc1NzY3NjkyNn0.7olBWmE3PaoaAkRGGDwvHu8g2nf9gtyOTr5RW0Gc2o0
+
+### 1️⃣1️⃣ Get All Tourists (Police only, JWT protected)
+GET http://localhost:5000/api/police/tourists
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJiM2YyY2RjOTNjNWNkNTU0OGQ4MyIsInBvbGljZUlkIjoiU2luZ2hhbTIzNCIsInJvbGUiOiJjb25zdGFibGUiLCJpYXQiOjE3NTc1OTA1MjYsImV4cCI6MTc1NzY3NjkyNn0.7olBWmE3PaoaAkRGGDwvHu8g2nf9gtyOTr5RW0Gc2o0
+
+### 1️⃣2️⃣ Delete Tourist by ID (Police only, JWT protected)
+DELETE http://localhost:5000/api/police/tourists/68c2b517cdc93c5cd5548d91
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJiM2YyY2RjOTNjNWNkNTU0OGQ4MyIsInBvbGljZUlkIjoiU2luZ2hhbTIzNCIsInJvbGUiOiJjb25zdGFibGUiLCJpYXQiOjE3NTc1OTA1MjYsImV4cCI6MTc1NzY3NjkyNn0.7olBWmE3PaoaAkRGGDwvHu8g2nf9gtyOTr5RW0Gc2o0
+
+### 1️⃣3️⃣ Issue DTID (JWT protected)
+POST http://localhost:5000/api/tourists/issue-dtid
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE5ODUsImV4cCI6MTc1ODIwNjc4NX0.8l6L-O-exyD2Q9vmkKedMrDQXYMKB7azyJb8MjbnvcA
+Content-Type: application/json
+
+{
+  "validFrom": "2025-09-11T00:00:00.000Z",
+  "validTo": "2025-09-20T23:59:59.000Z"
+}
+
+### 1️⃣4️⃣ Verify DTID
+POST http://localhost:5000/api/tourists/verify-dtid
+Content-Type: application/json
+
+{
+  "dtid": "DTID-68c2e03437d9bac92708591b-1757602005569",
+  "payloadHash": "6448c99f7c2552d46af0280d1a619eecc3b692eeed15a97136f92c8125fd4e8d"
+}
+
+### 1️⃣5️⃣ Revoke DTID (JWT protected)
+POST http://localhost:5000/api/tourists/revoke-dtid
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4YzJlMDM0MzdkOWJhYzkyNzA4NTkxYiIsImFhZGhhck5vIjoiNDY3NzQ3ODk0NTc3ODkwNiIsInVzZXJuYW1lIjoiS29qamEiLCJpYXQiOjE3NTc2MDE5ODUsImV4cCI6MTc1ODIwNjc4NX0.8l6L-O-exyD2Q9vmkKedMrDQXYMKB7azyJb8MjbnvcA
