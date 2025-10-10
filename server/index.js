@@ -1,70 +1,82 @@
+// index.js
 const express = require("express");
 const mongoose = require("mongoose");
 require("dotenv").config();
-const cron = require("node-cron");
-// After Mongo connection success
-require("./cron"); // start cron jobs
 
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+const morgan = require("morgan");
+
+// ===== Routes =====
 const touristRoutes = require("./APIs/Touristapi");
 const policeRoutes = require("./APIs/Policeapi");
-const Tourist = require("./Models/Tourist");
+const emergencyRoutes = require("./APIs/Emergencyapi");
+const itineraryRoutes = require("./APIs/Iternaryapi"); // make sure filename matches exactly
 
 const app = express();
-app.use(express.json());
 
-// Routes
+// ===== Middleware =====
+// 1. Parse JSON and URL-encoded bodies
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// 2. Other middleware
+app.use(cookieParser());
+app.use(morgan("dev"));
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+// ===== Basic Routes =====
+app.get("/", (req, res) => res.send("API running"));
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+// ===== API Route Mounts =====
+app.use("/api/itinerary", itineraryRoutes);
 app.use("/api/tourists", touristRoutes);
 app.use("/api/police", policeRoutes);
+app.use("/api/emergency", emergencyRoutes);
 
-// MongoDB Connection
-mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => {
+// ===== MongoDB Connection + Server Start =====
+const startServer = async () => {
+  try {
+    mongoose.set("strictQuery", false);
+    await mongoose.connect(process.env.MONGO_URI);
     console.log("✅ MongoDB Connected");
+
+    // Start cron jobs AFTER DB connection
+    try {
+      const startCronJobs = require("./cron"); // cron should export a function
+      if (typeof startCronJobs === "function") {
+        startCronJobs();
+        console.log("⏱ Cron jobs started");
+      } else {
+        console.warn("⚠ ./cron did not export a function");
+      }
+    } catch (err) {
+      console.warn("⚠ Could not start cron jobs:", err.message);
+    }
+
     const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
     });
-  })
-  .catch((err) => console.error("❌ DB Error:", err));
 
-/**
- * ⏱ CRON JOB - check inactivity every hour
- */
-cron.schedule("0 * * * *", async () => {
-  console.log("⏱ Running inactivity check...");
-
-  try {
-    const now = new Date();
-
-    const tourists = await Tourist.find({});
-    tourists.forEach((tourist) => {
-      if (!tourist.lastActive) return;
-
-      const diffHours = (now - tourist.lastActive) / (1000 * 60 * 60);
-
-      if (diffHours >= 3 && diffHours < 8) {
-        console.log(
-          `⚠️ Tourist ${tourist.username} inactive for ${diffHours.toFixed(
-            1
-          )} hrs → send notification`
-        );
-        // TODO: integrate SMS/Email notification
-      }
-
-      if (diffHours >= 8) {
-        console.log(
-          `🚨 ALERT: Tourist ${tourist.username} inactive for ${diffHours.toFixed(
-            1
-          )} hrs → notify police`
-        );
-        // TODO: send police alert via dashboard, SMS, or email
-      }
+    // ===== Graceful shutdown =====
+    process.on("SIGINT", async () => {
+      console.log("SIGINT received — shutting down");
+      server.close();
+      await mongoose.disconnect();
+      process.exit(0);
     });
   } catch (err) {
-    console.error("❌ Error in inactivity check:", err.message);
+    console.error("❌ DB Error:", err);
+    process.exit(1);
   }
-});
+};
+
+// ===== Start Server =====
+startServer();

@@ -50,7 +50,16 @@ const TouristSchema = new mongoose.Schema({
   dtidHash: { type: String },
   validFrom: { type: Date },
   validTo: { type: Date },
-  revoked: { type: Boolean, default: false }
+  revoked: { type: Boolean, default: false },
+
+  lastEmergency: {
+  latitude: Number,
+  longitude: Number,
+  accuracy: Number,
+  timestamp: Date,
+  emergencyType: String,
+}
+
 });
 
 // 🔒 Hash password before saving

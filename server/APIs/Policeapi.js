@@ -75,20 +75,19 @@ Policeapi.post("/login", async (req, res) => {
 
 /**
  * @route   GET /api/police/dashboard
- * @desc    Police dashboard with alerts
+ * @desc    Police dashboard with alerts & emergencies
  * @access  Private
  */
 Policeapi.get("/dashboard", authPolice, async (req, res) => {
   try {
-    // ✅ Only select fields that exist in Tourist model
     const tourists = await Tourist.find(
       {},
-      "_id username mobileNo age gender location isOnline lastLogin lastLogout lastActive"
+      "_id username mobileNo age gender location isOnline lastLogin lastLogout lastActive lastEmergency"
     );
 
     const now = new Date();
 
-    // Tourists offline for more than 6 hours
+    // Offline tourists for >6 hours
     const alerts = tourists
       .filter(
         (t) => t.isOnline === false && t.lastLogout && now - t.lastLogout > 6 * 60 * 60 * 1000
@@ -100,12 +99,23 @@ Policeapi.get("/dashboard", authPolice, async (req, res) => {
         lastLogout: t.lastLogout,
       }));
 
+    // 🚨 Emergency alerts (panic button)
+    const emergencies = tourists
+      .filter((t) => t.lastEmergency)
+      .map((t) => ({
+        id: t._id,
+        username: t.username,
+        mobileNo: t.mobileNo,
+        emergency: t.lastEmergency,
+      }));
+
     res.json({
       message: `Welcome Officer ${req.police.policeId}`,
       police: req.police,
       totalTourists: tourists.length,
       tourists,
       alerts: alerts.length ? alerts : "No offline alerts",
+      emergencies: emergencies.length ? emergencies : "No emergency alerts",
     });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });

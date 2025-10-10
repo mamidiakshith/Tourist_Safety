@@ -16,15 +16,27 @@ Touristapi.post("/register", async (req, res) => {
   try {
     const { username, password, mobileNo, age, gender, aadharNo } = req.body;
 
+    // ✅ Validate input
+    if (!username || !password || !mobileNo || !age || !gender || !aadharNo) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // ✅ Check if tourist already exists
     const existingTourist = await Tourist.findOne({
       $or: [{ username }, { aadharNo }]
     });
-    if (existingTourist)
+    if (existingTourist) {
       return res.status(400).json({ message: "Tourist already registered" });
+    }
 
+    // ✅ Hash password before saving
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // ✅ Create tourist
     const tourist = new Tourist({
       username,
-      password,
+      password: hashedPassword,
       mobileNo,
       age,
       gender,
@@ -36,56 +48,52 @@ Touristapi.post("/register", async (req, res) => {
     await tourist.save();
 
     res.status(201).json({
-      message: "Tourist registered successfully",
+      message: "Tourist registered successfully ✅",
       touristId: tourist._id
     });
   } catch (err) {
-    res.status(400).json({ message: "Error registering tourist", error: err.message });
+    console.error("❌ Error in /register:", err.message);
+    res.status(500).json({ message: "Error registering tourist", error: err.message });
   }
 });
 
 /**
  * @route   POST /api/tourists/login
- * @desc    Tourist login
+ * @desc    Authenticate tourist & get token
  * @access  Public
  */
 Touristapi.post("/login", async (req, res) => {
   try {
     const { username, password } = req.body;
+
     const tourist = await Tourist.findOne({ username });
+    if (!tourist) {
+      return res.status(400).json({ message: "Invalid credentials" });
+    }
 
-    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
-
+    // compare password
     const isMatch = await bcrypt.compare(password, tourist.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
-    tourist.isOnline = true;
-    tourist.lastLogin = new Date();
-    tourist.lastActive = new Date();
-    await tourist.save();
 
-    const token = jwt.sign(
-      { id: tourist._id, aadharNo: tourist.aadharNo, username: tourist.username },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    // sign JWT
+    const token = jwt.sign({ id: tourist._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
 
-    res.json({
+    res.status(200).json({
       message: "Login successful",
       token,
       tourist: {
-        _id: tourist._id,
+        id: tourist._id,
         username: tourist.username,
         mobileNo: tourist.mobileNo,
-        age: tourist.age,
-        gender: tourist.gender,
-        aadharNo: tourist.aadharNo
-      }
+      },
     });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });
+
 
 /**
  * @route   POST /api/tourists/logout
