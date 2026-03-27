@@ -1,4 +1,3 @@
-"use client"
 
 import { useState, useEffect, useRef } from "react"
 import { MapContainer, TileLayer, useMap } from "react-leaflet"
@@ -146,39 +145,37 @@ function DashboardOverview() {
     )
   }, [])
 
-  const handleLocateMe = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation not supported by your browser")
-      return
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords
-        setCoords([latitude, longitude])
-        if (mapRef.current) {
-          mapRef.current.setView([latitude, longitude], 16, { animate: true })
+  const userMarkerRef = useRef(null);
 
-          // Remove old marker
-          if (mapRef.current._userMarker) {
-            mapRef.current.removeLayer(mapRef.current._userMarker)
-          }
+const handleLocateMe = () => {
+  if (!mapRef.current) return;
 
-          // Add new marker
-          const marker = L.marker([latitude, longitude], {
-            icon: L.icon({
-              iconUrl: "https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png",
-              iconSize: [28, 28],
-              iconAnchor: [14, 28],
-            }),
-          }).addTo(mapRef.current)
-          mapRef.current._userMarker = marker
-        }
-      },
-      (err) => {
-        alert("Unable to fetch your location. Please allow location access.")
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude } = pos.coords;
+      mapRef.current.setView([latitude, longitude], 16, { animate: true });
+
+      // Remove old marker if any
+      if (userMarkerRef.current) {
+        mapRef.current.removeLayer(userMarkerRef.current);
       }
-    )
-  }
+
+      // Add new marker at current location
+      userMarkerRef.current = L.marker([latitude, longitude], {
+        icon: L.icon({
+          iconUrl: "https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png",
+          iconSize: [28, 28],
+          iconAnchor: [14, 28],
+        }),
+      }).addTo(mapRef.current);
+    },
+    (err) => {
+      alert("Could not get your location: " + err.message);
+    }
+  );
+};
+
+
 
   return (
     <div className="dashboard">

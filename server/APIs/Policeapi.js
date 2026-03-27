@@ -10,11 +10,16 @@ const Policeapi = express.Router();
 /**
  * @route   POST /api/police/register
  * @desc    Register a new police officer
- * @access  Public (later restrict to admin)
+ * @access  Public (you can restrict later to admin)
  */
 Policeapi.post("/register", async (req, res) => {
   try {
     const { policeId, password, role, station, mobileNo, email } = req.body;
+
+    // Validate fields
+    if (!policeId || !password) {
+      return res.status(400).json({ message: "Police ID and password are required" });
+    }
 
     const existingPolice = await Police.findOne({ policeId });
     if (existingPolice) {
@@ -43,7 +48,8 @@ Policeapi.post("/register", async (req, res) => {
       token,
     });
   } catch (err) {
-    res.status(400).json({ message: "Error registering police", error: err.message });
+    console.error("Police registration error:", err.message);
+    res.status(500).json({ message: "Error registering police", error: err.message });
   }
 });
 
@@ -55,11 +61,20 @@ Policeapi.post("/register", async (req, res) => {
 Policeapi.post("/login", async (req, res) => {
   try {
     const { policeId, password } = req.body;
+
+    if (!policeId || !password) {
+      return res.status(400).json({ message: "Police ID and password are required" });
+    }
+
     const police = await Police.findOne({ policeId });
-    if (!police) return res.status(404).json({ message: "Police not found" });
+    if (!police) {
+      return res.status(404).json({ message: "Police not found" });
+    }
 
     const isMatch = await bcrypt.compare(password, police.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
 
     const token = jwt.sign(
       { id: police._id, policeId: police.policeId, role: police.role },
@@ -67,8 +82,18 @@ Policeapi.post("/login", async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.json({ message: "Login successful", token });
+    res.status(200).json({
+      message: "Login successful",
+      police: {
+        _id: police._id,
+        policeId: police.policeId,
+        role: police.role,
+        station: police.station,
+      },
+      token,
+    });
   } catch (err) {
+    console.error("Police login error:", err.message);
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });
@@ -99,25 +124,28 @@ Policeapi.get("/dashboard", authPolice, async (req, res) => {
         lastLogout: t.lastLogout,
       }));
 
-    // 🚨 Emergency alerts (panic button)
+    // 🚨 Emergency alerts
     const emergencies = tourists
-      .filter((t) => t.lastEmergency)
-      .map((t) => ({
-        id: t._id,
-        username: t.username,
-        mobileNo: t.mobileNo,
-        emergency: t.lastEmergency,
-      }));
+  .filter((t) => t.lastEmergency)
+  .map((t) => ({
+    id: t._id,
+    username: t.username,
+    mobileNo: t.mobileNo,
+    emergency: t.lastEmergency,
+    location: t.location, // ✅ this line adds previous location info
+  }));
+
 
     res.json({
       message: `Welcome Officer ${req.police.policeId}`,
       police: req.police,
       totalTourists: tourists.length,
       tourists,
-      alerts: alerts.length ? alerts : "No offline alerts",
-      emergencies: emergencies.length ? emergencies : "No emergency alerts",
+      alerts: alerts.length ? alerts : [],
+      emergencies: emergencies.length ? emergencies : [],
     });
   } catch (err) {
+    console.error("Dashboard error:", err.message);
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });

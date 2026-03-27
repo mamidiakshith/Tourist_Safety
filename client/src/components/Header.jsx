@@ -16,8 +16,11 @@ export default function Header() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    setUser(null); // clears user & localStorage
-    navigate("/"); // go back to login
+    // ✅ Only frontend logout (no backend endpoint required)
+    setUser(null);
+    localStorage.removeItem("user");
+    localStorage.removeItem("token"); // if you store JWTs
+    navigate("/"); // back to login page
   };
 
   return (
@@ -27,14 +30,14 @@ export default function Header() {
         alignItems: "center",
         justifyContent: "space-between",
         padding: "12px 20px",
-        background: "linear-gradient(90deg, #1f2937, #111827)", // dark gradient
+        background: "linear-gradient(90deg, #1f2937, #111827)",
         borderRadius: "10px",
         boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
         marginBottom: "20px",
         color: "#fff",
       }}
     >
-      {/* Left: App logo/title */}
+      {/* Left: App title */}
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
         <div style={{ fontSize: "1.5rem" }}>🗺</div>
         <div style={{ fontWeight: 700, fontSize: "1.1rem" }}>
@@ -42,7 +45,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Center: Nav links */}
+      {/* Center: Navigation */}
       <nav style={{ display: "flex", alignItems: "center" }}>
         <NavLink
           to="/home"
@@ -62,7 +65,6 @@ export default function Header() {
             backgroundColor: isActive ? "#2563eb" : "transparent",
           })}
         >
-
           Dashboard
         </NavLink>
         <NavLink
@@ -76,7 +78,7 @@ export default function Header() {
           Itinerary
         </NavLink>
         <NavLink
-          to="/profile" // ✅ fixed from /map to /profile
+          to="/profile"
           style={({ isActive }) => ({
             ...baseLink,
             color: isActive ? "#fff" : "#e5e7eb",

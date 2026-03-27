@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext"; // ✅ import user context
-
+import { loginTourist } from "../services/api";
 export default function LoginPage() {
   const [form, setForm] = useState({ username: "", password: "" });
   const navigate = useNavigate();
@@ -11,24 +11,26 @@ export default function LoginPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const res = await loginTourist(form); // sends { username, password }
+    
+    // Save user and token in context
+    setUser({
+      id: res.tourist.id,
+      username: res.tourist.username,
+      mobileNo: res.tourist.mobileNo,
+      token: res.token
+    });
 
-    // ✅ For now, just use dummy data (replace with API auth later)
-    const dummyUser = {
-      username: form.username,
-      name: "John Doe",
-      age: 30,
-      mobile: "9876543210",
-      aadhar: "123412341234",
-      gender: "Male",
-      fatherMobile: "9876501234",
-      motherMobile: "9876512345",
-    };
-
-    setUser(dummyUser); // ✅ store in context (and localStorage via UserContext)
-    navigate("/home");  // ✅ redirect to dashboard/home
-  };
+    navigate("/home");
+  } catch (err) {
+    alert("Login failed. Please check your credentials.");
+    console.error("Login error:", err);
+  }
+};
 
   return (
     <div

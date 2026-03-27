@@ -12,7 +12,12 @@ const TouristSchema = new mongoose.Schema({
   },
   mobileNo: { type: String, required: true, match: /^[0-9]{10}$/ },
   age: { type: Number, required: true, min: 0, max: 120 },
-  gender: { type: String, enum: ["Male", "Female", "Other"], required: true },
+gender: {
+  type: String,
+  enum: ["Male", "Female", "Other"],
+  required: true,
+  set: (v) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(),
+},
 
   blockchainId: { type: String, unique: true, sparse: true },
   createdAt: { type: Date, default: Date.now },
@@ -29,12 +34,10 @@ const TouristSchema = new mongoose.Schema({
 
   // 📅 Itinerary
   itinerary: [
-    {
-      date: { type: Date, required: true },
-      place: { type: String, required: true },
-      notes: { type: String }
-    }
-  ],
+{
+destination: { type: String, required: true, trim: true }
+}
+],
 
   // 🚨 Emergency Contacts
   emergencyContacts: [
@@ -58,7 +61,18 @@ const TouristSchema = new mongoose.Schema({
   accuracy: Number,
   timestamp: Date,
   emergencyType: String,
-}
+},
+
+incidents: [
+  {
+    id: Number,
+    type: String,
+    location: String,
+    status: { type: String, default: "reported" },
+    timestamp: Date,
+  },
+],
+
 
 });
 

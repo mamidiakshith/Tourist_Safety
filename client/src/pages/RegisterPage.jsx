@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { registerTourist } from "../services/api";
 export default function RegisterPage() {
   const [form, setForm] = useState({
     username: "",
@@ -18,7 +18,7 @@ export default function RegisterPage() {
     setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     let newErrors = {};
     if (!form.username) newErrors.username = "Username is required";
@@ -31,9 +31,26 @@ export default function RegisterPage() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length === 0) {
-      alert("Registration successful!");
-      navigate("/");
-    }
+  try {
+    const payload = {
+  username: form.username,
+  password: form.password,
+  mobileNo: form.mobile,
+  age: form.age,
+  gender: form.gender.charAt(0).toUpperCase() + form.gender.slice(1).toLowerCase(), // ensures "Male" not "male"
+  aadharNo: form.aadhar,
+};
+await registerTourist(payload);
+    alert("✅ Registration successful!");
+    navigate("/");
+
+  } catch (error) {
+    const errMsg =
+      error.response?.data?.message || "Registration failed. Try again.";
+    alert("❌ " + errMsg);
+    console.error("Registration error:", error);
+  }
+}
   };
 
   return (

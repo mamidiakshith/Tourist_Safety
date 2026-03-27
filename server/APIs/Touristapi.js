@@ -135,18 +135,83 @@ Touristapi.post("/update-location", authTourist, async (req, res) => {
  * @desc    Add itinerary entry
  * @access  Private
  */
+// or wherever your model is
 Touristapi.post("/add-itinerary", authTourist, async (req, res) => {
   try {
+    const userId = req.tourist._id;
+    const { destination } = req.body;
+
+    if (!destination) {
+      return res.status(400).json({ message: "Destination is required" });
+    }
+
+    // No need to re-fetch the tourist since you already have it from middleware
+    req.tourist.itinerary.push({ destination });
+    await req.tourist.save();
+
+    res.json({ message: "Itinerary added", itinerary: req.tourist.itinerary });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+});
+
+
+
+/**
+ * @route   PUT /api/tourists/edit-itinerary/:index
+ * @desc    Edit itinerary entry at a given index
+ * @access  Private
+ */
+Touristapi.put("/edit-itinerary/:index", authTourist, async (req, res) => {
+  try {
+    const { index } = req.params;
     const { date, place, notes } = req.body;
-    req.tourist.itinerary.push({ date, place, notes });
+
+    if (index < 0 || index >= req.tourist.itinerary.length) {
+      return res.status(400).json({ message: "Invalid itinerary index" });
+    }
+
+    // Update fields if provided
+    if (date !== undefined) req.tourist.itinerary[index].date = date;
+    if (place !== undefined) req.tourist.itinerary[index].place = place;
+    if (notes !== undefined) req.tourist.itinerary[index].notes = notes;
+
     req.tourist.lastActive = new Date();
     await req.tourist.save();
 
-    res.json({ message: "Itinerary added ✅", itinerary: req.tourist.itinerary });
+    res.json({ message: "Itinerary updated ✅", itinerary: req.tourist.itinerary });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });
+
+/**
+ * @route   DELETE /api/tourists/delete-itinerary/:index
+ * @desc    Delete itinerary entry at a given index
+ * @access  Private
+ */
+Touristapi.delete("/delete-itinerary/:index", authTourist, async (req, res) => {
+  try {
+    const { index } = req.params;
+
+    if (index < 0 || index >= req.tourist.itinerary.length) {
+      return res.status(400).json({ message: "Invalid itinerary index" });
+    }
+
+    // Remove the itinerary item at index
+    req.tourist.itinerary.splice(index, 1);
+
+    req.tourist.lastActive = new Date();
+    await req.tourist.save();
+
+    res.json({ message: "Itinerary entry deleted ✅", itinerary: req.tourist.itinerary });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+
 
 /**
  * @route   POST /api/tourists/add-emergency-contact

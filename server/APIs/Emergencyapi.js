@@ -12,17 +12,22 @@ router.post("/", authTourist, async (req, res) => {
   try {
     const { latitude, longitude, accuracy, timestamp, emergencyType } = req.body;
 
+    if (!latitude || !longitude) {
+      return res.status(400).json({ message: "Latitude and longitude are required" });
+    }
+
     // Save panic info inside tourist profile
     req.tourist.lastEmergency = {
       latitude,
       longitude,
       accuracy,
-      timestamp,
+      timestamp: timestamp || new Date(),
       emergencyType,
     };
+
     await req.tourist.save();
 
-    // TODO: later - push notification to police dashboard via WebSocket/MQTT
+    // TODO: Notify police dashboard via WebSocket or MQTT in future
     res.json({
       message: "🚨 Emergency alert stored successfully",
       data: req.tourist.lastEmergency,

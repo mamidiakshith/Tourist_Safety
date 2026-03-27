@@ -1,21 +1,22 @@
+// middlewares/authTourist.js
 const jwt = require("jsonwebtoken");
 const Tourist = require("../Models/Tourist");
 
-const authTourist = async (req, res, next) => {
+module.exports = async function (req, res, next) {
   try {
-    const token = req.headers.authorization?.split(" ")[1];
-    if (!token) return res.status(401).json({ message: "No token provided" });
+    const authHeader = req.header("Authorization");
+    if (!authHeader) return res.status(401).json({ message: "No token provided" });
 
+    const token = authHeader.replace("Bearer ", "");
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const tourist = await Tourist.findById(decoded.id).select("-password");
-    if (!tourist) return res.status(401).json({ message: "Unauthorized" });
+    const tourist = await Tourist.findById(decoded.id);
+    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
 
-    req.tourist = tourist; // attach tourist object to request
+    req.tourist = tourist;
     next();
   } catch (err) {
-    res.status(401).json({ message: "Token invalid or expired", error: err.message });
+    console.error("Auth error:", err.message);
+    return res.status(401).json({ message: "Invalid or expired token" });
   }
 };
-
-module.exports = authTourist;

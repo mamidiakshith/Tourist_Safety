@@ -1,96 +1,118 @@
-// APIs/Iternaryapi.js
 const express = require("express");
 const router = express.Router();
-const Tourist = require("../Models/Tourist"); // Use existing schema
-const jwt = require("jsonwebtoken");
+const Tourist = require("../Models/Tourist");
+const auth = require("../Middlewares/auth"); // your JWT auth middleware
 
-// ===== JWT Middleware =====
-const authenticate = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-
-  const token = authHeader.split(" ")[1];
+/**
+ * @route   GET /api/itinerary
+ * @desc    Get authenticated user's itinerary
+ * @access  Private
+ */
+router.get("/", auth, async (req, res) => {
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = decoded.id;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
-  }
-};
+    const tourist = await Tourist.findById(req.user.id, "itinerary");
+    if (!tourist) return res.status(404).json({ message: "User not found" });
 
-// ===== GET itinerary (from Tourist schema) =====
-router.get("/", authenticate, async (req, res) => {
-  try {
-    const tourist = await Tourist.findById(req.userId);
-    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
-    res.json(tourist.itinerary);
+    res.json({ itinerary: tourist.itinerary });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Error fetching itinerary:", err);
+    res.status(500).json({ message: "Server error while fetching itinerary" });
   }
 });
 
-// ===== POST add itinerary entry =====
-router.post("/add-itinerary", authenticate, async (req, res) => {
+/**
+ * @route   POST /api/itinerary/add
+ * @desc    Add new destination to authenticated user's itinerary
+ * @access  Private
+ */
+router.post("/add", auth, async (req, res) => {
   try {
-    const { date, place, notes } = req.body;
-    if (!date || !place) return res.status(400).json({ message: "Date and place required" });
+    const { destination } = req.body;
 
-    const tourist = await Tourist.findById(req.userId);
-    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
+    if (!destination || destination.trim() === "") {
+      return res.status(400).json({ message: "Destination is required" });
+    }
 
-    tourist.itinerary.push({ date, place, notes: notes || "" });
+    const tourist = await Tourist.findById(req.user.id);
+    if (!tourist) return res.status(404).json({ message: "User not found" });
+
+    tourist.itinerary.push({ destination: destination.trim() });
     await tourist.save();
-    res.status(201).json(tourist.itinerary);
+
+    res.status(201).json({
+      message: "Destination added successfully",
+      itinerary: tourist.itinerary,
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Error adding destination:", err);
+    res.status(500).json({ message: "Server error while adding destination" });
   }
 });
 
-// ===== PUT edit itinerary entry by index =====
-router.put("/edit/:index", authenticate, async (req, res) => {
+/**
+ * @route   PUT /api/itinerary/edit/:index
+ * @desc    Edit destination at given index for authenticated user
+ * @access  Private
+ */
+router.put("/edit/:index", auth, async (req, res) => {
   try {
     const { index } = req.params;
-    const { date, place, notes } = req.body;
+    const { destination } = req.body;
 
-    const tourist = await Tourist.findById(req.userId);
-    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
+    if (!destination || destination.trim() === "") {
+      return res.status(400).json({ message: "Destination is required" });
+    }
 
     const idx = parseInt(index, 10);
-    if (idx < 0 || idx >= tourist.itinerary.length) return res.status(400).json({ message: "Invalid index" });
+    if (isNaN(idx) || idx < 0) {
+      return res.status(400).json({ message: "Invalid index" });
+    }
 
-    if (date) tourist.itinerary[idx].date = date;
-    if (place) tourist.itinerary[idx].place = place;
-    if (notes) tourist.itinerary[idx].notes = notes;
+    const tourist = await Tourist.findById(req.user.id);
+    if (!tourist) return res.status(404).json({ message: "User not found" });
 
+    if (idx >= tourist.itinerary.length) {
+      return res.status(400).json({ message: "Index out of bounds" });
+    }
+
+    tourist.itinerary[idx].destination = destination.trim();
     await tourist.save();
-    res.json(tourist.itinerary);
+
+    res.json({ message: "Destination updated successfully", itinerary: tourist.itinerary });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Error editing destination:", err);
+    res.status(500).json({ message: "Server error while editing destination" });
   }
 });
 
-// ===== DELETE itinerary entry by index =====
-router.delete("/delete/:index", authenticate, async (req, res) => {
+/**
+ * @route   DELETE /api/itinerary/delete/:index
+ * @desc    Delete destination at given index for authenticated user
+ * @access  Private
+ */
+router.delete("/delete/:index", auth, async (req, res) => {
   try {
     const { index } = req.params;
-    const tourist = await Tourist.findById(req.userId);
-    if (!tourist) return res.status(404).json({ message: "Tourist not found" });
-
     const idx = parseInt(index, 10);
-    if (idx < 0 || idx >= tourist.itinerary.length) return res.status(400).json({ message: "Invalid index" });
+
+    if (isNaN(idx) || idx < 0) {
+      return res.status(400).json({ message: "Invalid index" });
+    }
+
+    const tourist = await Tourist.findById(req.user.id);
+    if (!tourist) return res.status(404).json({ message: "User not found" });
+
+    if (idx >= tourist.itinerary.length) {
+      return res.status(400).json({ message: "Index out of bounds" });
+    }
 
     tourist.itinerary.splice(idx, 1);
     await tourist.save();
-    res.json(tourist.itinerary);
+
+    res.json({ message: "Destination deleted successfully", itinerary: tourist.itinerary });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Error deleting destination:", err);
+    res.status(500).json({ message: "Server error while deleting destination" });
   }
 });
 

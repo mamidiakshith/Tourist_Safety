@@ -1,124 +1,106 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loginPolice } from "../services/api";
 
 export default function PoliceLoginPage() {
-  const [form, setForm] = useState({ policeId: "", password: "" });
+  const [policeId, setPoliceId] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // Add police authentication logic here
-    navigate("/policedashboard"); // Example route after login
+    setError("");
+
+    try {
+      await loginPolice({ policeId, password });
+      navigate("/policedashboard"); // ✅ valid
+
+    } catch (err) {
+      setError(err.message || "Login failed. Try again.");
+    }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "linear-gradient(135deg, #f87171 0%, #fb923c 100%)",
-      }}
-    >
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          background: "#fff",
-          padding: "36px 32px",
-          borderRadius: "16px",
-          boxShadow: "0 6px 24px rgba(0,0,0,0.10)",
-          minWidth: "360px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "18px",
-        }}
-      >
-        <h2
-          style={{
-            textAlign: "center",
-            marginBottom: "10px",
-            color: "#dc2626",
-            fontWeight: 700,
-            fontSize: "2rem",
-            letterSpacing: "1px",
-          }}
-        >
-          Police Login
-        </h2>
+    <div className="login-container" style={styles.container}>
+      <form onSubmit={handleLogin} style={styles.form}>
+        <h2 style={styles.title}>👮 Police Login</h2>
+
+        {error && <p style={styles.error}>{error}</p>}
+
         <input
           type="text"
-          name="policeId"
           placeholder="Police ID"
-          value={form.policeId}
-          onChange={handleChange}
+          value={policeId}
+          onChange={(e) => setPoliceId(e.target.value)}
+          style={styles.input}
           required
-          style={{
-            padding: "12px",
-            borderRadius: "8px",
-            border: "1px solid #fecaca",
-            fontSize: "1rem",
-            outline: "none",
-          }}
         />
+
         <input
           type="password"
-          name="password"
           placeholder="Password"
-          value={form.password}
-          onChange={handleChange}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          style={styles.input}
           required
-          style={{
-            padding: "12px",
-            borderRadius: "8px",
-            border: "1px solid #fecaca",
-            fontSize: "1rem",
-            outline: "none",
-          }}
         />
-        <button
-          type="submit"
-          style={{
-            padding: "12px",
-            borderRadius: "8px",
-            background: "linear-gradient(90deg, #dc2626 0%, #fb923c 100%)",
-            color: "#fff",
-            fontWeight: 700,
-            fontSize: "1.1rem",
-            border: "none",
-            cursor: "pointer",
-            marginTop: "8px",
-            boxShadow: "0 2px 8px rgba(220,38,38,0.08)",
-            transition: "background 0.2s",
-          }}
-        >
-          Login
-        </button>
 
-        {/* Back to user login option */}
-        <div style={{ textAlign: "center", marginTop: "12px" }}>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#2563eb",
-              textDecoration: "underline",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "1rem",
-              padding: 0,
-            }}
-          >
-            Back to User Login
-          </button>
-        </div>
+        <button type="submit" style={styles.button}>Login</button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/police/register")}
+          style={{ ...styles.button, backgroundColor: "#4b5563", marginTop: 10 }}
+        >
+          Register New Officer
+        </button>
       </form>
     </div>
   );
 }
+
+const styles = {
+  container: {
+    minHeight: "100vh",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    background: "#e0f2fe",
+  },
+  form: {
+    background: "#fff",
+    padding: "30px",
+    borderRadius: "12px",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+    width: "350px",
+    display: "flex",
+    flexDirection: "column",
+  },
+  title: {
+    marginBottom: "20px",
+    textAlign: "center",
+    color: "#1e3a8a",
+  },
+  input: {
+    marginBottom: "14px",
+    padding: "10px",
+    fontSize: "1rem",
+    borderRadius: "8px",
+    border: "1px solid #ccc",
+  },
+  button: {
+    padding: "10px",
+    backgroundColor: "#2563eb",
+    color: "#fff",
+    border: "none",
+    borderRadius: "8px",
+    fontWeight: "bold",
+    cursor: "pointer",
+  },
+  error: {
+    color: "red",
+    marginBottom: "10px",
+    textAlign: "center",
+  },
+};

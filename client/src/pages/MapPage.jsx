@@ -5,55 +5,51 @@ export default function MapPage() {
   const [mapInstance, setMapInstance] = useState(null);
 
   useEffect(() => {
-    // Load Google Maps script
+  if (window.google && window.google.maps) {
+    // If script already loaded, just initialize map
+    const map = new window.google.maps.Map(mapRef.current, {
+      center: { lat: 28.6139, lng: 77.2090 },
+      zoom: 12,
+    });
+    setMapInstance(map);
+    return;
+  }
+
+  if (!document.getElementById("google-maps-script")) {
     const script = document.createElement("script");
+    script.id = "google-maps-script";
     script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyCLH08LrtWHhV8o2-0sB7KgzU1ZEmv-CaQ`;
     script.async = true;
     script.onload = () => {
-      if (window.google) {
-        const map = new window.google.maps.Map(mapRef.current, {
-          center: { lat: 28.6139, lng: 77.2090 }, // Delhi as default
-          zoom: 12,
-        });
-        setMapInstance(map);
-      }
+      const map = new window.google.maps.Map(mapRef.current, {
+        center: { lat: 28.6139, lng: 77.2090 },
+        zoom: 12,
+      });
+      setMapInstance(map);
     };
     document.body.appendChild(script);
+  }
+}, []);
 
-    // Cleanup
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
-
+const markerRef = useRef(null);
   const handleLocateMe = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser.");
-      return;
+  // ... your existing code ...
+  if (mapInstance) {
+    mapInstance.setCenter({ lat: latitude, lng: longitude });
+    mapInstance.setZoom(17);
+
+    // Remove old marker
+    if (markerRef.current) {
+      markerRef.current.setMap(null);
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        if (mapInstance) {
-          mapInstance.setCenter({ lat: latitude, lng: longitude });
-          mapInstance.setZoom(17);
-          new window.google.maps.Marker({
-            position: { lat: latitude, lng: longitude },
-            map: mapInstance,
-            title: "You are here",
-          });
-        }
-      },
-      (error) => {
-        if (error.code === error.PERMISSION_DENIED) {
-          alert("Please allow location access to use this feature.");
-        } else {
-          alert("Unable to retrieve your location.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
+
+    markerRef.current = new window.google.maps.Marker({
+      position: { lat: latitude, lng: longitude },
+      map: mapInstance,
+      title: "You are here",
+    });
+  }
+};
 
   return (
     <div

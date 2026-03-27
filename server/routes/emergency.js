@@ -1,25 +1,28 @@
+// routes/Emergency.js
 const express = require("express");
+const Tourist = require("../Models/Tourist");
+const authTourist = require("../Middlewares/authMiddleware");
+
 const router = express.Router();
-const Emergency = require("../models/Emergency");
 
-// Save emergency alert
-router.post("/", async (req, res) => {
+router.post("/", authTourist, async (req, res) => {
   try {
-    const emergency = new Emergency(req.body);
-    await emergency.save();
-    res.status(201).json({ message: "Emergency alert saved", emergency });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+    const userId = req.tourist.id;
+    const { location } = req.body;
 
-// Fetch all emergencies (for dashboard heatmap/markers)
-router.get("/", async (req, res) => {
-  try {
-    const emergencies = await Emergency.find().sort({ createdAt: -1 });
-    res.json(emergencies);
+    const updatedTourist = await Tourist.findByIdAndUpdate(
+      userId,
+      {
+        lastEmergency: new Date(),
+        location: location || "Unknown",
+      },
+      { new: true }
+    );
+
+    res.status(200).json({ message: "Emergency alert sent!", tourist: updatedTourist });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("Emergency alert error:", err.message);
+    res.status(500).json({ message: "Error sending emergency alert", error: err.message });
   }
 });
 
